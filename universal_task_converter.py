@@ -415,7 +415,7 @@ class TaskProcessor:
                 # небольшой отступ перед линией
                 story.append(Spacer(1, 6))
                 # длинная линия-текст (символы EM DASH)
-                story.append(Paragraph('—' * 80, separator_style))
+                story.append(Paragraph('—' * 42, separator_style))
                 # небольшой отступ после линии
                 story.append(Spacer(1, 12))
 
