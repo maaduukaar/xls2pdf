@@ -39,6 +39,9 @@ class TaskProcessor:
 
         text = str(text)
 
+        # Нормализуем переводы строк (CRLF, CR -> LF)
+        text = text.replace('\r\n', '\n').replace('\r', '\n')
+
         # Сохраняем ссылки в специальном формате
         links = []
 
@@ -86,11 +89,13 @@ class TaskProcessor:
             elif f"__URL_{i - len(markdown_links) - len(html_links)}__" in text:
                 text = text.replace(f"__URL_{i - len(markdown_links) - len(html_links)}__", link)
 
-        # Нормализуем пробелы и переносы строк
-        text = re.sub(r'\n\s*\n', '\n\n', text)  # Двойные переносы
-        text = re.sub(r'\n', '\n', text)            # Сохраняем переносы строк
-        text = re.sub(r'\s+', ' ', text)            # Множественные пробелы в один
-        text = text.strip()
+        # Нормализуем пробелы, сохраняя переносы строк
+        # Меняем последовательности пробелов/табов (кроме переводов строк) на один пробел
+        text = re.sub(r'[^\S\n]+', ' ', text)
+        # Сжимаем более чем два подряд перевода строки до двух (чтобы не терять пустые строки)
+        text = re.sub(r'\n{3,}', '\n\n', text)
+        # Удаляем пробелы в начале/конце текста, но не убираем переводы строк внутри
+        text = text.strip(' \t')
 
         return text if text else '—'
 
