@@ -203,6 +203,7 @@ class TaskProcessor:
                 value_run = paragraph.add_run(line.strip())
                 value_run.font.name = 'Times New Roman'
                 value_run.font.size = Pt(11)
+
             else:
                 # Последующие строки без заголовка
                 if line.strip():  # Только если строка не пустая
@@ -270,43 +271,64 @@ class TaskProcessor:
         return filename
 
     def setup_pdf_fonts(self):
-        """Настраивает шрифты для PDF с поддержкой кириллицы"""
+        """Настраивает шрифты для PDF с поддержкой кириллицы (регулярный + жирный)"""
         try:
-            # Пробуем зарегистрировать системные шрифты для кириллицы
             import platform
             system = platform.system()
 
+            # Возможные пары (regular, bold)
             if system == "Windows":
-                # Windows шрифты
-                font_paths = [
-                    'C:/Windows/Fonts/times.ttf',
-                    'C:/Windows/Fonts/timesbd.ttf',
-                    'C:/Windows/Fonts/arial.ttf',
-                    'C:/Windows/Fonts/arialbd.ttf'
+                candidates = [
+                    ('C:/Windows/Fonts/times.ttf', 'C:/Windows/Fonts/timesbd.ttf'),
+                    ('C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/arialbd.ttf')
                 ]
             elif system == "Darwin":  # macOS
-                font_paths = [
-                    '/System/Library/Fonts/Times.ttc',
-                    '/System/Library/Fonts/Arial.ttf'
+                candidates = [
+                    ('/Library/Fonts/Times New Roman.ttf', '/Library/Fonts/Times New Roman Bold.ttf'),
+                    ('/System/Library/Fonts/Times.ttc', '/System/Library/Fonts/Times.ttc')  # ttc may contain bold
                 ]
             else:  # Linux
-                font_paths = [
-                    '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf',
-                    '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf',
-                    '/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf',
-                    '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
+                candidates = [
+                    ('/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf', '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf'),
+                    ('/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf')
                 ]
 
-            # Пытаемся зарегистрировать первый доступный шрифт
-            for font_path in font_paths:
-                if os.path.exists(font_path):
-                    pdfmetrics.registerFont(TTFont('CustomFont', font_path))
-                    return 'CustomFont'
+            # Попытка найти пару regular+bold
+            for reg_path, bold_path in candidates:
+                if os.path.exists(reg_path) and os.path.exists(bold_path):
+                    try:
+                        pdfmetrics.registerFont(TTFont('CustomFont', reg_path))
+                        pdfmetrics.registerFont(TTFont('CustomFont-Bold', bold_path))
+                        try:
+                            addMapping('CustomFont', 0, 0, 'CustomFont')
+                            addMapping('CustomFont', 1, 0, 'CustomFont-Bold')
+                        except Exception:
+                            # addMapping может быть недоступен в некоторых окружениях — игнорируем
+                            pass
+                        return 'CustomFont'
+                    except Exception:
+                        continue
+
+            # Если не нашлось пары, попробуем зарегистрировать любой доступный один файл из кандидатов
+            for reg_path, bold_path in candidates:
+                if os.path.exists(reg_path):
+                    try:
+                        pdfmetrics.registerFont(TTFont('CustomFont', reg_path))
+                        return 'CustomFont'
+                    except Exception:
+                        continue
+                if os.path.exists(bold_path):
+                    try:
+                        pdfmetrics.registerFont(TTFont('CustomFont', bold_path))
+                        return 'CustomFont'
+                    except Exception:
+                        continue
 
         except Exception as e:
             print(f"⚠️ Не удалось настроить кириллические шрифты для PDF: {e}")
 
-        return 'Helvetica'  # Fallback шрифт
+        # Фоллбек на стандартные шрифты (у них обычно есть поддержка bold)
+        return 'Times-Roman'
 
     def create_pdf_file(self, data_chunk, chunk_number, output_dir):
         """Создает PDF файл с поддержкой кириллицы и очистки текста"""
