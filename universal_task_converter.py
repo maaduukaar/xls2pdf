@@ -68,6 +68,14 @@ class TaskProcessor:
             placeholders[placeholder] = f"<{url}>"
             text = text.replace(f'<{url}>', placeholder)
 
+        # Найти и временно заменить "мнимые" теги с кириллицей <Текст на русском>
+        # Регулярное выражение для поиска тегов с кириллицей внутри
+        cyrillic_tags = re.findall(r'<([^<>]*[а-яА-ЯёЁ][^<>]*)>', text)
+        for i, tag_content in enumerate(cyrillic_tags):
+            placeholder = f"__CYRTAG_{i}__"
+            placeholders[placeholder] = f"<{tag_content}>"
+            text = text.replace(f'<{tag_content}>', placeholder)
+
         # Найти простые URL и сохранить их
         simple_urls = re.findall(r'https?://[^\s<>\[\]]+', text)
         for i, url in enumerate(simple_urls):
@@ -75,7 +83,7 @@ class TaskProcessor:
             placeholders[placeholder] = url
             text = text.replace(url, placeholder)
 
-        # Убираем HTML теги
+        # Убираем HTML теги (но не наши сохраненные плейсхолдеры)
         text = re.sub(r'<[^>]+>', '', text)
 
         # Убираем Markdown форматирование
@@ -87,7 +95,7 @@ class TaskProcessor:
         text = re.sub(r'^[\-*+]\s+', '', text, flags=re.MULTILINE)  # - списки
         text = re.sub(r'^>\s*', '', text, flags=re.MULTILINE)  # > цитаты
 
-        # Восстанавливаем ссылки
+        # Восстанавливаем ссылки и сохраненные теги с кириллицей
         for placeholder, original in placeholders.items():
             text = text.replace(placeholder, original)
 
