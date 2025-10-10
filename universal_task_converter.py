@@ -1,4 +1,3 @@
-
 import pandas as pd
 from docx import Document
 from docx.shared import Inches, Pt
@@ -51,11 +50,11 @@ class TaskProcessor:
             text = text.replace(f'[{link_text}]({url})', placeholder)
 
         # Найти и временно заменить HTML ссылки <a href="url">текст</a>
-        html_links = re.findall(r'<a[^>]*href=["\'']([^"\'']*)["\''][^>]*>([^<]*)</a>', text, re.IGNORECASE)
+        html_links = re.findall(r"<a[^>]*href=[\"']([^\"']*)[\"'][^>]*>([^<]*)</a>", text, re.IGNORECASE)
         for i, (url, link_text) in enumerate(html_links):
             placeholder = f"__HTMLLINK_{i}__"
             links.append(f"{link_text} ({url})")
-            text = re.sub(r'<a[^>]*href=["\'']' + re.escape(url) + r'["\''][^>]*>' + re.escape(link_text) + r'</a>', 
+            text = re.sub(r"<a[^>]*href=[\"']" + re.escape(url) + r"[\"'][^>]*>" + re.escape(link_text) + r"</a>",
                          placeholder, text, flags=re.IGNORECASE)
 
         # Найти простые URL и сохранить их
