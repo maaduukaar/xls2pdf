@@ -10,7 +10,7 @@ import re
 # Опционально для PDF
 try:
     from reportlab.lib.pagesizes import A4
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, HRFlowable
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, HRFlowable, PageBreak
     from reportlab.lib import colors
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.pdfbase import pdfmetrics
@@ -256,15 +256,9 @@ class TaskProcessor:
                     value_run.font.name = 'Times New Roman'
                     value_run.font.size = Pt(11)
 
-            # Длинная линия-разделитель между задачами
+            # Разрыв страницы между задачами — каждая задача на новой странице
             if idx < len(data_chunk):
-                sep_para = doc.add_paragraph()
-                sep_run = sep_para.add_run('—' * 60)
-                sep_run.font.name = 'Times New Roman'
-                sep_run.font.size = Pt(11)
-                sep_para.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
-                # небольшой отступ после разделителя
-                doc.add_paragraph()
+                doc.add_page_break()
 
         filename = f'tasks_part_{chunk_number:04d}.docx'
         filepath = os.path.join(output_dir, filename)
@@ -411,17 +405,19 @@ class TaskProcessor:
                     field_text = f'<b>{header_escaped}:</b> {display_value}'
                     story.append(Paragraph(field_text, field_style))
 
-            # Разделитель между задачами в PDF
+            # Разделитель между задачами в PDF + переход на следующую страницу
             if idx < len(data_chunk):
                 # небольшой отступ перед линией
                 story.append(Spacer(1, 6))
 
-                # Горизонтальная линия от края до края как единый элемент
-                # Можно настроить thickness (толщина) и color (цвет)
+                # Горизонтальная линия от края до края как единый элемент (опционально)
                 story.append(HRFlowable(width="100%", thickness=1, lineCap='round', color=colors.black, spaceBefore=0, spaceAfter=0))
 
                 # небольшой отступ после линии
-                story.append(Spacer(1, 12))
+                story.append(Spacer(1, 6))
+
+                # Разрыв страницы — каждая задача начинается с новой страницы
+                story.append(PageBreak())
 
         doc.build(story)
         return filename
