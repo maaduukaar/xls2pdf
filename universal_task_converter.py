@@ -43,29 +43,36 @@ class TaskProcessor:
         # Нормализуем переводы строк (CRLF, CR -> LF)
         text = text.replace('\r\n', '\n').replace('\r', '\n')
 
-        # Сохраняем ссылки в специальном формате
-        links = []
+        # Используем словарь для хранения плейсхолдеров и их оригинальных значений
+        placeholders = {}
 
         # Найти и временно заменить Markdown ссылки [текст](url)
         markdown_links = re.findall(r'\[([^\]]+)\]\(([^\)]+)\)', text)
         for i, (link_text, url) in enumerate(markdown_links):
             placeholder = f"__LINK_{i}__"
-            links.append(f"{link_text} ({url})")
+            placeholders[placeholder] = f"{link_text} ({url})"
             text = text.replace(f'[{link_text}]({url})', placeholder)
 
         # Найти и временно заменить HTML ссылки <a href="url">текст</a>
         html_links = re.findall(r"<a[^>]*href=[\"']([^\"']*)[\"'][^>]*>([^<]*)</a>", text, re.IGNORECASE)
         for i, (url, link_text) in enumerate(html_links):
             placeholder = f"__HTMLLINK_{i}__"
-            links.append(f"{link_text} ({url})")
+            placeholders[placeholder] = f"{link_text} ({url})"
             text = re.sub(r"<a[^>]*href=[\"']" + re.escape(url) + r"[\"'][^>]*>" + re.escape(link_text) + r"</a>",
                          placeholder, text, flags=re.IGNORECASE)
+
+        # Найти и временно заменить URL в угловых скобках <http://...>
+        url_in_brackets = re.findall(r'<(https?://[^>]+)>', text)
+        for i, url in enumerate(url_in_brackets):
+            placeholder = f"__URLBRACKET_{i}__"
+            placeholders[placeholder] = f"<{url}>"
+            text = text.replace(f'<{url}>', placeholder)
 
         # Найти простые URL и сохранить их
         simple_urls = re.findall(r'https?://[^\s<>\[\]]+', text)
         for i, url in enumerate(simple_urls):
             placeholder = f"__URL_{i}__"
-            links.append(url)
+            placeholders[placeholder] = url
             text = text.replace(url, placeholder)
 
         # Убираем HTML теги
@@ -81,13 +88,8 @@ class TaskProcessor:
         text = re.sub(r'^>\s*', '', text, flags=re.MULTILINE)  # > цитаты
 
         # Восстанавливаем ссылки
-        for i, link in enumerate(links):
-            if i < len(markdown_links):
-                text = text.replace(f"__LINK_{i}__", link)
-            elif f"__HTMLLINK_{i - len(markdown_links)}__" in text:
-                text = text.replace(f"__HTMLLINK_{i - len(markdown_links)}__", link)
-            elif f"__URL_{i - len(markdown_links) - len(html_links)}__" in text:
-                text = text.replace(f"__URL_{i - len(markdown_links) - len(html_links)}__", link)
+        for placeholder, original in placeholders.items():
+            text = text.replace(placeholder, original)
 
         # Нормализуем пробелы, сохраняя переносы строк
         # Меняем последовательности пробелов/табов (кроме переводов строк) на один пробел
