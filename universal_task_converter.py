@@ -78,7 +78,6 @@ class TaskProcessor:
         text = re.sub(r'```[^`]*```', '', text)              # ```блок кода```
         text = re.sub(r'^#{1,6}\s+', '', text, flags=re.MULTILINE)  # # заголовки
         text = re.sub(r'^[\-*+]\s+', '', text, flags=re.MULTILINE)  # - списки
-        text = re.sub(r'^\d+\.\s+', '', text, flags=re.MULTILINE)  # 1. нумерованные списки
         text = re.sub(r'^>\s*', '', text, flags=re.MULTILINE)  # > цитаты
 
         # Восстанавливаем ссылки
@@ -184,9 +183,14 @@ class TaskProcessor:
 
         # Специальная обработка для столбца "Описание"
         if self.clean_description and 'описание' in header.lower():
-            return self.clean_description_text(value)
-
-        return str(value)
+            processed_value = self.clean_description_text(value)
+        else:
+            processed_value = str(value)
+            
+        # Замена смайлика галочки ✅ на " ✓" (с пробелом и Unicode символом U+2714)
+        processed_value = processed_value.replace("✅", " :готово:")
+            
+        return processed_value
 
     def add_multiline_paragraph(self, doc, header, display_value):
         """Добавляет параграф с поддержкой многострочного текста"""
