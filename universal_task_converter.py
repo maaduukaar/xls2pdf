@@ -10,7 +10,8 @@ import re
 # Опционально для PDF
 try:
     from reportlab.lib.pagesizes import A4
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, HRFlowable
+    from reportlab.lib import colors
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
@@ -414,8 +415,11 @@ class TaskProcessor:
             if idx < len(data_chunk):
                 # небольшой отступ перед линией
                 story.append(Spacer(1, 6))
-                # длинная линия-текст (символы EM DASH)
-                story.append(Paragraph('—' * 42, separator_style))
+
+                # Горизонтальная линия от края до края как единый элемент
+                # Можно настроить thickness (толщина) и color (цвет)
+                story.append(HRFlowable(width="100%", thickness=1, lineCap='round', color=colors.black, spaceBefore=0, spaceAfter=0))
+
                 # небольшой отступ после линии
                 story.append(Spacer(1, 12))
 
