@@ -254,8 +254,14 @@ class TaskProcessor:
                     value_run.font.name = 'Times New Roman'
                     value_run.font.size = Pt(11)
 
-            # Пустая строка между задачами
+            # Длинная линия-разделитель между задачами
             if idx < len(data_chunk):
+                sep_para = doc.add_paragraph()
+                sep_run = sep_para.add_run('—' * 60)
+                sep_run.font.name = 'Times New Roman'
+                sep_run.font.size = Pt(11)
+                sep_para.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+                # небольшой отступ после разделителя
                 doc.add_paragraph()
 
         filename = f'tasks_part_{chunk_number:04d}.docx'
@@ -313,6 +319,9 @@ class TaskProcessor:
         # Настраиваем шрифт для кириллицы
         font_name = self.setup_pdf_fonts()
 
+        # импорт констант выравнивания (внутри функции, чтобы не ломать при отсутствии reportlab)
+        from reportlab.lib.enums import TA_CENTER
+
         doc = SimpleDocTemplate(filepath, pagesize=A4)
         styles = getSampleStyleSheet()
 
@@ -331,6 +340,17 @@ class TaskProcessor:
             fontSize=10, 
             spaceAfter=6,
             fontName=font_name
+        )
+
+        # стиль для разделителя
+        separator_style = ParagraphStyle(
+            'Separator',
+            parent=styles['Normal'],
+            fontSize=10,
+            spaceBefore=6,
+            spaceAfter=6,
+            fontName=font_name,
+            alignment=TA_CENTER
         )
 
         story = []
@@ -368,7 +388,13 @@ class TaskProcessor:
                     field_text = f'<b>{header_escaped}:</b> {display_value}'
                     story.append(Paragraph(field_text, field_style))
 
+            # Разделитель между задачами в PDF
             if idx < len(data_chunk):
+                # небольшой отступ перед линией
+                story.append(Spacer(1, 6))
+                # длинная линия-текст (символы EM DASH)
+                story.append(Paragraph('—' * 80, separator_style))
+                # небольшой отступ после линии
                 story.append(Spacer(1, 12))
 
         doc.build(story)
